@@ -5,12 +5,18 @@ from langchain_tavily import TavilySearch
 from dotenv import load_dotenv
 from langchain.tools import tool
 import requests
+from langgraph.checkpoint.memory import InMemorySaver
 
 load_dotenv()
 
 GOOGLE_API_KEY=os.getenv("GOOGLE_API_KEY")
 tavily_api_key=os.getenv("TAVILY_API_KEY")
 rapid_api_key=os.getenv('RAPID_API_KEY')
+
+checkpointer=InMemorySaver()
+config={
+    "configurable":{"thread_id":"1"}
+}
 
 model=init_chat_model(
     model="gemini-3.5-flash",
@@ -77,10 +83,17 @@ agent=create_agent(
     model=model,
     tools=[skill_demand_tool,search_jobs],
     system_prompt=system_prompt,
+    checkpointer=checkpointer,
     debug=True
 )
 user_query="What's the demand for generative ai in the industry and show me related job openings in India"
 messages=[{"role":"user","content":user_query}]
 
-response=agent.invoke({"messages":messages})
+response=agent.invoke({"messages":messages},config=config)
 print(response["messages"][-1].content[0]["text"])
+
+response1 = agent.invoke({
+    "messages": [{"role": "user", "content":"Tell me more about the second job."}]
+},config=config)
+
+print(response["messages"][-1].content)
